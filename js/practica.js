@@ -606,6 +606,8 @@ function arrancar() {
     prepararPuntero();
     prepararTeclado();
     window.addEventListener('resize', () => ajustar());
+    // el cuaderno no se guarda: si ya hay trabajo, el navegador pregunta antes de salir o recargar
+    window.addEventListener('beforeunload', e => { if (CU.lecturas.length || Object.keys(CU.txt).length || E.gafas) { e.preventDefault(); e.returnValue = ''; } });
     previo = performance.now();
     requestAnimationFrame(tic);
 }

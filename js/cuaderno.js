@@ -52,7 +52,7 @@ function registrarLectura() {
     const val = Math.round(E.lect * 100) / 100;
     const conR = C.ramas.some(r => r.que === 'R' && Math.abs(r.i) > 1e-6);
     const pila = C.pila;
-    const q = { modo, val, pila: !!pila, com: metalEn('COM'), alto: metalEn(modo === 'V' ? 'VO' : 'mA'), conR, peq: E.vasos.some(v => v.lam && v.lam.peq),
+    const q = { modo, val, esc: m, pila: !!pila, com: metalEn('COM'), alto: metalEn(modo === 'V' ? 'VO' : 'mA'), conR, peq: E.vasos.some(v => v.lam && v.lam.peq),
         metales: pila ? [pila.a.lam.metal, pila.b.lam.metal].sort().join() : '', sucias: pila ? pila.sucias : 0 };
     const k = JSON.stringify(q), ult = CU.lecturas[CU.lecturas.length - 1];
     if (!ult || ult.k !== k) { q.k = k; CU.lecturas.push(q); if (CU.lecturas.length > 200) CU.lecturas.shift(); }
@@ -119,14 +119,16 @@ function renderGuion() {
 }
 
 // ── Leer lo que escribe el alumno ──────────────────────────
-function leerNumero(texto) {
-    const m = /^([-+]?\d+(?:[.,]\d+)?)$/.exec(String(texto || '').trim().replace(/[−–]/g, '-').replace(/\s+/g, ''));
+function leerNumero(texto, unidad) {
+    let t = String(texto || '').trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
+    if (unidad) t = t.replace(new RegExp(unidad + '\\.?$', 'i'), '');
+    const m = /^([-+]?\d+(?:[.,]\d+)?)$/.exec(t);
     if (!m) return null;
     const num = m[1].replace(',', '.');
     return { x: parseFloat(num), dec: num.includes('.') ? num.split('.')[1].length : 0 };
 }
 function leerMetal(texto) {
-    const t = String(texto || '').trim().toLowerCase().replace(/[()]/g, '');
+    const t = String(texto || '').trim().toLowerCase().replace(/[().]/g, '');
     if (/^(zn|cinc|zinc|zinco|zink)$/.test(t)) return 'Zn';
     if (/^(cu|cobre|copper|coure|kobre)$/.test(t)) return 'Cu';
     if (/^(ag|plata|silver|prata|zilar)$/.test(t)) return 'Ag';
@@ -156,10 +158,12 @@ function comprobar(id) {
         bien(T(neg ? 'Sí: {m} es el polo −. Cede electrones al hilo (se oxida): es el ánodo.' : 'Sí: {m} es el polo +. Recibe los electrones del hilo (se reduce): es el cátodo.', { m: metal }));
         return hecho();
     }
-    const e = leerNumero(texto);
+    const e = leerNumero(texto, /^(i|ipeq)$/.test(id) ? 'mA' : 'V');
     if (!e) { revisa(T('Escribe solo el número, por ejemplo {ej}. La unidad ya está escrita.', { ej: n2(1.25) })); return hecho(); }
     const x = e.x, cerca = (q, tol) => Math.abs(q.val - x) <= (tol || .011);
-    const pocas = () => e.dec < 2 ? T('Escribe las dos cifras decimales que da el polímetro en esta escala.') : '';
+    const pocas = () => e.dec >= 2 ? '' : E.selector === 'V200' || E.selector === 'A200m'
+        ? T('En esta escala la pantalla solo da un decimal. Gira el selector a {e} para leer dos.', { e: E.selector === 'V200' ? '20 V' : '20 mA' })
+        : T('Escribe las dos cifras decimales que da el polímetro en esta escala.');
 
     if (id === 'v0') {
         const L = hay(q => q.modo === 'V' && !q.pila && q.com && q.alto);
@@ -181,16 +185,22 @@ function comprobar(id) {
         }
     } else if (id === 'i' || id === 'ipeq') {
         const peq = id === 'ipeq';
-        const L = hay(q => q.modo === 'A' && q.pila && q.conR && q.metales === (E.curso === 'eso' ? 'Cu,Zn' : q.metales) && q.peq === peq);
+        const deMA = q => q.esc !== 'A10' && Math.abs(q.val) >= .05;
+        const todas = hay(q => q.modo === 'A' && q.pila && q.conR && q.peq === peq);
+        const L = todas.filter(q => q.metales === 'Cu,Zn' && deMA(q));
         const sinR = hay(q => q.modo === 'A' && q.pila && !q.conR);
-        if (!L.length) revisa(peq ? T('Cambia la lámina de cinc por la pequeña (en la toalla) y vuelve a medir la corriente con la resistencia.') : sinR.length ? T('Así mides la corriente de cortocircuito: el amperímetro solo, sin la resistencia, une los dos polos. Pon la resistencia de 100 Ω en serie.') : T('Mide antes la corriente: selector en A⎓ 20 mA, la clavija roja en la borna mA y la resistencia de 100 Ω en serie.'));
+        const ult = todas[todas.length - 1];
+        if (!L.length) revisa(ult && ult.esc === 'A10' && !todas.some(deMA) ? T('En la escala de 10 A la pantalla da amperios y esta corriente es tan pequeña que marca 0,00. Gira el selector a 20 mA y pon la clavija roja en la borna mA.')
+            : ult && !deMA(ult) && !todas.some(deMA) ? T('La pantalla marca 0,00: la clavija roja tiene que estar en la borna mA, y el selector en 20 mA.')
+            : todas.some(q => q.metales !== 'Cu,Zn') ? T('Esa corriente es de otra pila. Aquí va la de la pila Zn | Cu: el puente entre los vasos de cinc y cobre.')
+            : peq ? T('Cambia la lámina de cinc por la pequeña (en la toalla) y vuelve a medir la corriente con la resistencia.') : sinR.length ? T('Así mides la corriente de cortocircuito: el amperímetro solo, sin la resistencia, une los dos polos. Pon la resistencia de 100 Ω en serie.') : T('Mide antes la corriente: selector en A⎓ 20 mA, la clavija roja en la borna mA y la resistencia de 100 Ω en serie.'));
         else if (!L.some(q => cerca(q, .021) || cerca({ val: -q.val }, .021))) revisa(T('No es lo que ha marcado el polímetro. Mira la pantalla.'));
         else if (x < 0) revisa(T('Te ha salido negativa porque la corriente entra por COM. Escríbela en positivo: el signo solo dice el sentido.'));
         else if (pocas()) revisa(pocas());
         else {
-            const q = L.find(q2 => cerca(q2, .021) || cerca({ val: -q2.val }, .021)); CU.val[id] = Math.abs(q.val);
-            bien(peq ? T('{i} mA: algo menos de corriente que con la lámina grande ({g} mA), pero el voltaje no cambia.', { i: n2(Math.abs(q.val)), g: n2(CU.val.i || 2.61) })
-                : T('{i} mA. Por la resistencia pasan unos dieciséis mil billones de electrones cada segundo.', { i: n2(Math.abs(q.val)) }));
+            const q = L.find(q2 => cerca(q2, .021) || cerca({ val: -q2.val }, .021)), iq = Math.abs(q.val); CU.val[id] = iq;
+            bien(peq ? T('{i} mA: algo menos de corriente que con la lámina grande ({g} mA), pero el voltaje no cambia.', { i: n2(iq), g: n2(CU.val.i || 2.61) })
+                : T('{i} mA. Por la resistencia pasan unos {n} mil billones de electrones cada segundo.', { i: n2(iq), n: Math.round(iq * 6.24) }));
         }
     } else {
         const mm = /^(zc|ca|za)_(m|t)$/.exec(id);
@@ -217,7 +227,8 @@ function comprobar(id) {
             return hecho();
         }
         if (id === 'pred') {
-            if (x < 0 || x > 3) revisa(T('Una pila de estos metales da menos de 3 V. Piensa en las dos pilas que ya has medido.'));
+            if (x <= 0) revisa(T('La fem de una pila se da en positivo: ¿cuántos voltios crees que dará?'));
+            else if (x > 3) revisa(T('Una pila de estos metales da menos de 3 V. Piensa en las dos pilas que ya has medido.'));
             else { CU.val.pred = x; bien(Math.abs(x - 1.51) < .03 ? T('Has sumado las dos pilas medidas: buena predicción. Ahora, a medirla.') : Math.abs(x - 1.56) < .03 ? T('Es lo que da la tabla. Ahora, a medirla.') : T('Apuntada. Ahora, a medirla.')); }
         }
     }
