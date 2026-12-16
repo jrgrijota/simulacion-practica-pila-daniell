@@ -1,0 +1,39 @@
+/* ============================================================
+   Pila Daniell: añadidos a laboratorio.css
+   ============================================================ */
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url(../fonts/caveat-600.woff2) format('woff2'); }
+
+/* El aviso va arriba a la derecha del banco, sobre la pared */
+body.escritorio .estado { left: 944px; right: auto; top: 14px; bottom: auto; transform: translateX(-100%); max-width: 520px; width: max-content; }
+.estado.bien { background: rgba(232,245,236,.97); border-color: #8cc5a0; color: #17502f; }
+
+/* Mandos bajo el banco, sobre el canto de la encimera */
+#mandos-banco { left: 486px; top: 652px; }
+.montaje { display: inline-flex; align-items: center; cursor: default; }
+
+.t3.val { width: 100%; }
+.t3.val tbody th { text-align: left; padding-left: 14px; font-weight: 650; white-space: normal; vertical-align: middle; }
+.t3.val td:last-child { text-align: right; white-space: nowrap; padding-right: 12px; }
+.t3.val .caja { width: 76px; height: 25px; }
+.t3.val .u { display: inline-block; width: 36px; text-align: left; padding-left: 6px; color: var(--tinta); font-weight: 600; }
+.t3.val th small { display: block; font-weight: 400; color: var(--suave); font-size: 13px; line-height: 1.15; }
+.t3.val td, .t3.val tbody th { padding-top: 2px; padding-bottom: 2px; }
+.t3.val.tit { border-top: 2px solid var(--linea-fina); margin-top: 4px; }
+.t3.val.tit thead th { font-size: 13.5px; line-height: 1.15; text-align: center; padding: 6px 2px 0; font-weight: 650; }
+.t3.val.tit thead th:first-child { text-align: left; padding-left: 14px; }
+.t3.val.tit tr.uds th { padding-top: 0; color: var(--suave); font-weight: 500; }
+.t3.val.tit td { text-align: center; padding-left: 2px; padding-right: 2px; }
+.t3.val.tit td:last-child { padding-right: 12px; }
+.t3.val.tit tbody th { white-space: nowrap; }
+.t3 tr.act th { color: var(--toque); }
+.t3.val.res { border-top: 2px solid var(--linea-fina); }
+.fia { padding: 8px 14px; border-bottom: 1px solid var(--linea-fina); line-height: 1.35; }
+.otro { padding: 6px 14px 10px; }
+body.movil .t3.val .caja { width: 80px; height: 34px; }
+body.movil .t3.val.tit .caja { width: 100% !important; min-width: 44px; }
+body.movil .t3.val tbody th { padding-left: 8px; }
+/* los mandos van sobre el canto de la encimera, sin tapar lo que hay encima */
+#mandos-banco { top: 667px; }
+#mandos-banco .bot { height: 24px; padding: 0 12px; line-height: 1; border-radius: 12px; }
+.montaje { background-image: none !important; padding-right: 14px !important; }
+.opcion.elegida { border-color: var(--toque); background: var(--toque-suave); font-weight: 600; }
